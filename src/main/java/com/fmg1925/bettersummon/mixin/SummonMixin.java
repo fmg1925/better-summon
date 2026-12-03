@@ -14,6 +14,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.command.SummonCommand;
 import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.Vec3d;
@@ -70,7 +71,8 @@ public class SummonMixin {
                 var greenCoordsStr = Text.literal(coordsStr)
                         .styled(style -> style
                                 .withFormatting(Formatting.GREEN)
-                                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, tpStr))
+                                .withClickEvent(new ClickEvent.SuggestCommand(tpStr))
+                                .withHoverEvent(new HoverEvent.ShowText(Text.literal("Click to copy tp location")))
                         );
 
                 if (quantity <= 1) {
