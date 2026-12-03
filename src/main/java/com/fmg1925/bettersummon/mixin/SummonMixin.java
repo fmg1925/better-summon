@@ -3,8 +3,8 @@ package com.fmg1925.bettersummon.mixin;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.CommandNode;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -12,8 +12,12 @@ import net.minecraft.commands.arguments.NbtTagArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.commands.SummonCommand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -47,7 +51,7 @@ public class SummonMixin {
                 int quantity;
 
                 try {
-                    quantity = IntegerArgumentType.getInteger((CommandContext<?>) context2, "quantity");
+                    quantity = IntegerArgumentType.getInteger(context2, "quantity");
                 } catch (IllegalArgumentException e) {
                     quantity = 1;
                 }
@@ -75,15 +79,18 @@ public class SummonMixin {
 
                 Vec3 finalPos = pos;
                 var coordsStr = " [" + COORD_FORMAT.format(finalPos.x) + ", " + COORD_FORMAT.format(finalPos.y) + ", " + COORD_FORMAT.format(finalPos.z) + "]";
-                var greenCoordsStr = Component.literal(coordsStr).withColor(0x00FF00);
+                var tpStr = "/tp " + COORD_FORMAT.format(finalPos.x) + " " + COORD_FORMAT.format(finalPos.y) + " " + COORD_FORMAT.format(finalPos.z);
+                var style = Style.EMPTY.withColor(ChatFormatting.GREEN).withClickEvent(new ClickEvent.SuggestCommand(tpStr)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to copy tp location")));
+                var greenCoordsStr = Component.literal(coordsStr).setStyle(style);
 
-                if (quantity > 1) {
-                    int finalQuantity = quantity;
-                    source.sendSuccess(() -> Component.translatable("commands.summon.success", Component.literal(finalQuantity + " ").append(entityType.getRegisteredName()).append("(s)").append(greenCoordsStr)), true);
-                } else {
-                    var nameWithCoords = entityType.getRegisteredName() + " " + greenCoordsStr;
-                    source.sendSuccess(() -> Component.translatable("commands.summon.success", nameWithCoords), true);
+                if (quantity <= 1) {
+                    Entity entity = SummonCommand.createEntity(source, entityType, pos, nbt, true);
+                    source.sendSuccess(() -> Component.translatable("commands.summon.success", new Object[]{entity.getDisplayName()}).append(greenCoordsStr), true);
+                    return 1;
                 }
+
+                int finalQuantity = quantity;
+                source.sendSuccess(() -> Component.translatable("commands.summon.success", Component.literal(finalQuantity + " ").append(entityType.getRegisteredName()).append("(s)").append(greenCoordsStr)), true);
 
                 return quantity;
             };
