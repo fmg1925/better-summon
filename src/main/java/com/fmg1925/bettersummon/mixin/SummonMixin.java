@@ -2,10 +2,9 @@ package com.fmg1925.bettersummon.mixin;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.NbtTagArgument;
@@ -38,7 +37,7 @@ public class SummonMixin {
     }
 
     @Inject(method = "register", at = @At("RETURN"))
-    private static void addCustomArgument(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context, CallbackInfo ci) {
+    private static void addCustomArgument(CommandDispatcher<CommandSourceStack> dispatcher, CallbackInfo ci) {
         CommandNode<CommandSourceStack> summonNode = dispatcher.getRoot().getChild("summon");
         if (summonNode == null) return;
 
@@ -51,7 +50,7 @@ public class SummonMixin {
                 int quantity;
 
                 try {
-                    quantity = IntegerArgumentType.getInteger(context2, "quantity");
+                    quantity = IntegerArgument.getInteger(context2, "quantity");
                 } catch (IllegalArgumentException e) {
                     quantity = 1;
                 }
@@ -73,8 +72,9 @@ public class SummonMixin {
                     nbt = new CompoundTag();
                 }
 
+                Entity entity = null;
                 for (int i = 0; i < quantity; i++) {
-                    SummonCommand.createEntity(source, entityType, pos, nbt, true);
+                    entity = SummonCommand.createEntity(source, entityType, pos, nbt.copy(), true);
                 }
 
                 Vec3 finalPos = pos;
@@ -84,9 +84,8 @@ public class SummonMixin {
                 var greenCoordsStr = Component.literal(coordsStr).setStyle(style);
 
                 if (quantity <= 1) {
-                    Entity entity = SummonCommand.createEntity(source, entityType, pos, nbt, true);
-                    source.sendSuccess(() -> Component.translatable("commands.summon.success", new Object[]{entity.getDisplayName()}).append(greenCoordsStr), true);
-                    return 1;
+                    Entity spawned = entity;
+                    source.sendSuccess(() -> Component.translatable("commands.summon.success", spawned.getDisplayName()).append(greenCoordsStr), true);                    return 1;
                 }
 
                 int finalQuantity = quantity;
@@ -95,7 +94,7 @@ public class SummonMixin {
                 return quantity;
             };
 
-            var quantityArg = Commands.argument("quantity", IntegerArgumentType.integer(1))
+            var quantityArg = Commands.argument("quantity", IntegerArgument.integer(1))
                     .executes(custom)
                     .build();
 
